@@ -30,7 +30,7 @@ inputs:
     default: ""
 outputs:
   susfs_commit:
-    description: 'Resolved SUSFS commit actually used (latest tip for the next flavor, the pin otherwise)'
+    description: 'Resolved SUSFS commit actually used (latest branch tip)'
     value: ${{ steps.resolve.outputs.commit }}
 
 runs:
@@ -48,7 +48,7 @@ runs:
           echo "KernelSU-Next: resolving SUSFS at latest on ${BRANCH} -> ${SUSFS_COMMIT}"
         else
           SUSFS_COMMIT="${{ inputs.susfs_commit }}"
-          echo "Using pinned SUSFS commit: ${SUSFS_COMMIT}"
+          echo "Using resolved SUSFS commit: ${SUSFS_COMMIT}"
         fi
         echo "commit=${SUSFS_COMMIT}" >> "$GITHUB_OUTPUT"
 

@@ -48,12 +48,10 @@ jobs:
         run: |
           set -euo pipefail
 
-          # Commit resolution mode. 'latest' (default) resolves branch tips at
-          # run time via git ls-remote. 'verified' uses the audited pins below for
-          # NoMount, kernelsu/bakasu roots, and SUSFS; KernelSU-Next stays latest.
-          COMMIT_MODE="verified"
+          # Every component (root implementations, SUSFS, helpers) resolves to
+          # its upstream branch tip at run time via git ls-remote.
           SCHED_SUSFS="true"
-          echo "commit_mode=${COMMIT_MODE} sched_susfs=${SCHED_SUSFS}"
+          echo "sched_susfs=${SCHED_SUSFS}"
 
           retry() {
             local n=0
@@ -78,54 +76,7 @@ jobs:
             echo "$1=$2" >> "$GITHUB_OUTPUT"
           }
 
-          # Audited pins. Used only when commit_mode=verified.
-          # Refreshed 2026-12-28 to each upstream branch tip.
-          # NoMount is deliberately NOT pinned: it is a module-side component
-          # with no kernel contract, so it always tracks the dev tip even in
-          # verified mode (see the nomount_commit emit below).
-          # KernelSU: official main tip (a3958a6a, 2026-12-28, "kernel: Preserve
-          # original SELinux callbacks across hook rollback (#4141)").
-          PIN_KERNELSU="a3958a6a5f0349feda5ee86e65cc95ad62e55f20"
-          # BakaSU: official main tip (177b0144, 2026-12-27, "manager: fix WebUI
-          # dark mode on Android < 10 (#737)"). The current SUSFS 50_add patches
-          # no longer reference fake_state, so the old 5-family link warning is
-          # gone.
-          PIN_BAKASU="177b01445693d697d8d0bfb03b9a07debbdd9053"
-          # SukiSU-Ultra: builtin tip (4bec532d, 2026-11-15, "bump Version
-          # Number"). The repo's default branch (main) is used only for
-          # SUSFS-off builds, which resolve it at run time rather than from this
-          # pin.
-          PIN_SUKISU_ULTRA="4bec532dd447e2852aa8932afa768255350c103a"
-          # FinaSU: susfs-integrated fork of the tiann restructure; master tip
-          # 28f435b1 (2026-12-28, "ksud: Expose verified Zygisk state to module
-          # installers").
-          PIN_FINASU="28f435b1557d367438de92de08548660332f9ad0"
-          # SUSFS (gitlab simonpunk/susfs4ksu): the gki-android14-6.1 branch is
-          # at its 2026-12-28 tip ("kernel & KernelSU: Sync with upstream").
-          declare -A PIN_SUSFS=(
-            [susfs_commit_android14_6_1]="8e40074a7961d44c71500c46957352da448a2030"
-          )
-          # BakaSU keeps its own SUSFS pin set (kept separate so it can diverge
-          # again). Values = the same verified branch tip as PIN_SUSFS.
-          declare -A PIN_SUSFS_BAKASU=(
-            [susfs_commit_android14_6_1]="8e40074a7961d44c71500c46957352da448a2030"
-          )
-          # SukiSU-Ultra keeps its own SUSFS pin set too (same starting value).
-          declare -A PIN_SUSFS_SUKISU_ULTRA=(
-            [susfs_commit_android14_6_1]="8e40074a7961d44c71500c46957352da448a2030"
-          )
-
-          pick() { # pinned repo ref  -> pinned when verified, else latest
-            local pinned="$1" repo="$2" ref="$3"
-            if [ "$COMMIT_MODE" = "verified" ] && [ -n "$pinned" ]; then
-              echo "$pinned"
-            else
-              resolve_sha "$repo" "$ref"
-            fi
-          }
-
-          # NoMount (pinned in verified mode, else dev tip)
-          # NoMount always tracks the dev tip - never pinned, in either mode.
+          # NoMount always tracks the dev tip.
           emit nomount_commit "$(resolve_sha https://github.com/maxsteeel/nomount.git refs/heads/dev)"
 
           # USB-Arsenal has no pin: the build clones its default branch, so the
@@ -142,15 +93,13 @@ jobs:
           # (KernelSU-Next / KernelSU / BakaSU / SukiSU-Ultra / KowSU /
           # No Root / All) to internal root-setup flavors (next / kernelsu /
           # bakasu / sukisu-ultra / kowsu / none). 'All' emits a matrix of
-          # the three core root flavors plus each pinned commit; SukiSU-Ultra,
-          # KowSU, and No Root are opt-in only and never part of 'All'.
-          #
-          # kernelsu, bakasu, and sukisu-ultra pin in verified mode;
-          # KernelSU-Next (next) always builds at latest.
-          KERNELSU_COMMIT="$(pick "$PIN_KERNELSU" https://github.com/tiann/KernelSU.git refs/heads/main)"
-          BAKASU_COMMIT="$(pick "$PIN_BAKASU" https://github.com/Baka-SU/BakaSU.git refs/heads/main)"
-          SUKISU_ULTRA_COMMIT="$(pick "$PIN_SUKISU_ULTRA" https://github.com/SukiSU-Ultra/SukiSU-Ultra.git refs/heads/builtin)"
-          FINASU_COMMIT="$(pick "$PIN_FINASU" https://github.com/LyraVoid/FinaSU.git refs/heads/master)"
+          # the three core root flavors plus each resolved commit;
+          # SukiSU-Ultra, KowSU, and No Root are opt-in only and never part
+          # of 'All'. Every flavor resolves its branch tip at run time.
+          KERNELSU_COMMIT="$(resolve_sha https://github.com/tiann/KernelSU.git refs/heads/main)"
+          BAKASU_COMMIT="$(resolve_sha https://github.com/Baka-SU/BakaSU.git refs/heads/main)"
+          SUKISU_ULTRA_COMMIT="$(resolve_sha https://github.com/SukiSU-Ultra/SukiSU-Ultra.git refs/heads/builtin)"
+          FINASU_COMMIT="$(resolve_sha https://github.com/LyraVoid/FinaSU.git refs/heads/master)"
           emit ksu_commit "$KERNELSU_COMMIT"
           emit bakasu_commit "$BAKASU_COMMIT"
           emit sukisu_ultra_commit "$SUKISU_ULTRA_COMMIT"
@@ -206,22 +155,22 @@ jobs:
             printf '{"root_flavor":"%s","variant":"%s","root_commit":"%s"}' "$1" "$2" "$3"
           }
 
-          # Every build targets all supported root flavors, each with its pinned commit.
+          # Every build targets all supported root flavors, each at its resolved latest commit.
           ROOT_MATRIX="[$(mk_entry next KernelSU-Next "$NEXT_COMMIT"),$(mk_entry kernelsu KernelSU "$KERNELSU_COMMIT"),$(mk_entry bakasu BakaSU "$BAKASU_COMMIT"),$(mk_entry sukisu-ultra SukiSU-Ultra "$SUKISU_ULTRA_COMMIT"),$(mk_entry finasu FinaSU "$FINASU_COMMIT")]"
           echo "root_matrix=$ROOT_MATRIX" >> "$GITHUB_OUTPUT"
 
-          # SUSFS per supported Android/kernel branch (gitlab simonpunk/susfs4ksu).
-          # Always emit the verified pinned SHA here; the SUSFS action resolves
-          # the latest branch tip per-variant when the root flavor is KernelSU-Next.
+          # SUSFS per supported Android/kernel branch (gitlab simonpunk/susfs4ksu),
+          # resolved at the latest branch tip.
           declare -A SUSFS_BRANCHES=(
             [susfs_commit_android14_6_1]="gki-android14-6.1"
           )
           for key in "${!SUSFS_BRANCHES[@]}"; do
-            emit "$key" "$(pick "${PIN_SUSFS[$key]}" https://gitlab.com/simonpunk/susfs4ksu.git refs/heads/"${SUSFS_BRANCHES[$key]}")"
-            # Per-flavor BakaSU SUSFS pin (same branch, own pin set).
-            emit "${key}_bakasu" "$(pick "${PIN_SUSFS_BAKASU[$key]}" https://gitlab.com/simonpunk/susfs4ksu.git refs/heads/"${SUSFS_BRANCHES[$key]}")"
-            # Per-flavor SukiSU-Ultra SUSFS pin (same branch, own pin set).
-            emit "${key}_sukisu_ultra" "$(pick "${PIN_SUSFS_SUKISU_ULTRA[$key]}" https://gitlab.com/simonpunk/susfs4ksu.git refs/heads/"${SUSFS_BRANCHES[$key]}")"
+            SUSFS_REF="refs/heads/${SUSFS_BRANCHES[$key]}"
+            emit "$key" "$(resolve_sha https://gitlab.com/simonpunk/susfs4ksu.git "$SUSFS_REF")"
+            # Per-flavor BakaSU SUSFS commit (same branch).
+            emit "${key}_bakasu" "$(resolve_sha https://gitlab.com/simonpunk/susfs4ksu.git "$SUSFS_REF")"
+            # Per-flavor SukiSU-Ultra SUSFS commit (same branch).
+            emit "${key}_sukisu_ultra" "$(resolve_sha https://gitlab.com/simonpunk/susfs4ksu.git "$SUSFS_REF")"
           done
 
           # Tracked build helpers (resolved automatically, before the run)
@@ -306,7 +255,7 @@ jobs:
     steps:
       - uses: actions/checkout@v7
 
-      - name: Clone NoMount source at pinned commit
+      - name: Clone NoMount source at resolved commit
         id: clone
         shell: bash
         run: |
