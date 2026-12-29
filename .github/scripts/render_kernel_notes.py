@@ -8,7 +8,7 @@ root = env("ROOT_FLAVOR","All")
 if root.lower().startswith("all"): root = "All"
 feats=[]
 if env("USE_SUSFS","true")=="true": feats.append("SUSFS")
-if env("USE_NOMOUNT","true")=="true": feats.append("NoMount (LKM)")
+if env("USE_NOMOUNT","true")=="true": feats.append("NoMount")
 if env("USE_BBG","true")=="true": feats.append("Baseband Guard")
 if env("USE_DS","true")=="true": feats.append("DroidSpaces-OSS")
 if env("USE_NET","true")=="true": feats.append("Networking")
@@ -23,9 +23,6 @@ if env("USE_PERF","false")=="true": feats.append("Performance Tuning")
 if env("PAGE_SIZE","4k")=="16k": feats.append("16 KB page size (ARM64)")
 lines=[]
 lines.append("# Wild Kernels for GKI2 Devices")
-lines.append("")
-lines.append("> [!NOTE]")
-lines.append("> Built-in NoMount is now disabled in the kernel, use NoMount LKM! Module found here: [github.com/maxsteeel/nomount](https://github.com/maxsteeel/nomount)")
 lines.append("")
 lines.append("## Root")
 lines.append("")
@@ -135,7 +132,7 @@ lines.append("")
 lines.append("## Features")
 lines.append("")
 _kp_url="https://github.com/WildKernels/kernel_patches/commit/"
-_feat_commit={"NoMount (LKM)":("https://github.com/maxsteeel/nomount/commit/",nm),"Baseband Guard":(_kp_url,kp),"DroidSpaces-OSS":("https://github.com/ravindu644/Droidspaces-OSS/commit/",ds),"USB Arsenal":("https://github.com/ravindu644/USB-Arsenal/commit/",usba)}
+_feat_commit={"NoMount":("https://github.com/maxsteeel/nomount/commit/",nm),"Baseband Guard":(_kp_url,kp),"DroidSpaces-OSS":("https://github.com/ravindu644/Droidspaces-OSS/commit/",ds),"USB Arsenal":("https://github.com/ravindu644/USB-Arsenal/commit/",usba)}
 for f in feats:
     _u,_c=_feat_commit.get(f,("",""))
     if _c and len(_c)==40: lines.append(f"- {f} [`{_c[:7]}`]({_u}{_c})")
