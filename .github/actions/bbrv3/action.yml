@@ -1,0 +1,43 @@
+name: 'Apply BBRv3 Congestion Control'
+description: 'Apply the google/bbr v3 BBRv3 TCP congestion control (registered as bbr3) for GKI android14-6.1'
+
+inputs:
+  kernel_version:
+    description: 'Kernel version (must be 6.1)'
+    required: false
+    type: string
+    default: '6.1'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Apply BBRv3 patch
+      shell: bash
+      working-directory: ${{ github.workspace }}/kernel/common
+      run: |
+        set -euo pipefail
+        [ "${{ inputs.kernel_version }}" = "6.1" ] || {
+          echo "ERROR: this repository only carries the 6.1 BBRv3 patch (got ${{ inputs.kernel_version }})" >&2
+          exit 1
+        }
+        PATCH="${{ github.workspace }}/.github/actions/bbrv3/patches/android14-6.1/bbrv3_6.1.patch"
+        [ -s "$PATCH" ] || { echo "ERROR: BBRv3 patch not found at $PATCH" >&2; exit 1; }
+        if [ -f net/ipv4/tcp_bbr3.c ]; then
+          echo "BBRv3 source already present, skipping patch."
+        elif ! patch -p1 -F3 --forward --no-backup-if-mismatch < "$PATCH"; then
+          echo "ERROR: BBRv3 patch did not apply cleanly." >&2
+          find . -name '*.rej' -newer "$PATCH" -print 2>/dev/null || true
+          exit 1
+        fi
+        for f in net/ipv4/tcp_bbr3.c net/ipv4/tcp_plb.c include/net/tcp_bbr3.h; do
+          [ -s "$f" ] || { echo "ERROR: BBRv3 patch did not create $f" >&2; exit 1; }
+        done
+        echo "BBRv3 patch applied cleanly."
+
+    - name: Enable CONFIG_TCP_CONG_BBR3
+      shell: bash
+      working-directory: ${{ github.workspace }}/kernel/common
+      run: |
+        python3 "${{ github.workspace }}/.github/scripts/append_fragment.py" \
+          "${{ github.workspace }}/.github/actions/bbrv3/enable-bbrv3.fragment" \
+          --dest wild_defconfig.fragment --label enable-bbrv3

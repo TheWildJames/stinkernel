@@ -24,8 +24,6 @@ runs:
     - name: Setup Networking Configs
       uses: ./.github/actions/networking-config
 
-    # BBRv3 is not shipped on this branch - it lives on feat/bbrv3.
-
     - name: Setup CIFS Configs
       uses: ./.github/actions/cifs
       with:
