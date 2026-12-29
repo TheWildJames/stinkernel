@@ -270,6 +270,11 @@ jobs:
           sublevel: ${{ steps.extract.outputs.sublevel }}
           variant: ${{ inputs.variant }}
 
+      - name: Apply BORE Scheduler
+        uses: ./.github/actions/bore
+        with:
+          kernel_version: "6.1"
+
       # ON by default, and it is free on 6.1: the android14-6.1 stock
       # defconfig already carries BPF_SYSCALL, FUSE_FS, FUSE_BPF and
       # DEBUG_INFO_BTF as =y, and BPF_EVENTS/KPROBE_EVENTS/UPROBE_EVENTS are
