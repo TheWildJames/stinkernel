@@ -1,0 +1,40 @@
+name: 'Apply ADIOS I/O Scheduler'
+description: 'Apply the ADIOS 4.0.0-rc1 I/O scheduler (block/adios.c) for GKI android14-6.1'
+
+inputs:
+  kernel_version:
+    description: 'Kernel version (must be 6.1)'
+    required: false
+    type: string
+    default: '6.1'
+
+runs:
+  using: 'composite'
+  steps:
+    - name: Apply ADIOS patch
+      shell: bash
+      working-directory: ${{ github.workspace }}/kernel/common
+      run: |
+        set -euo pipefail
+        [ "${{ inputs.kernel_version }}" = "6.1" ] || {
+          echo "ERROR: this repository only carries the 6.1 ADIOS patch (got ${{ inputs.kernel_version }})" >&2
+          exit 1
+        }
+        PATCH="${{ github.workspace }}/.github/actions/adios/patches/android14-6.1/adios_ioscheduler_6.1.patch"
+        [ -s "$PATCH" ] || { echo "ERROR: ADIOS patch not found at $PATCH" >&2; exit 1; }
+        if [ -f block/adios.c ]; then
+          echo "ADIOS source already present, skipping patch."
+        elif ! patch -p1 -F3 --forward --no-backup-if-mismatch < "$PATCH"; then
+          echo "ERROR: ADIOS patch did not apply cleanly." >&2
+          find . -name '*.rej' -newer "$PATCH" -print 2>/dev/null || true
+          exit 1
+        fi
+        echo "ADIOS patch applied cleanly."
+
+    - name: Enable CONFIG_MQ_IOSCHED_ADIOS
+      shell: bash
+      working-directory: ${{ github.workspace }}/kernel/common
+      run: |
+        python3 "${{ github.workspace }}/.github/scripts/append_fragment.py" \
+          "${{ github.workspace }}/.github/actions/adios/enable-adios.fragment" \
+          --dest wild_defconfig.fragment --label enable-adios
