@@ -3,13 +3,13 @@ description: 'Build the FUSE-BPF userspace daemon from kernel source for Android
 
 inputs:
   version:
-    description: 'Kernel config version (e.g., android16-6.12)'
+    description: 'Kernel config version (e.g., android14-6.1)'
     required: true
   kernel_version:
-    description: 'Kernel version (e.g., 6.12)'
+    description: 'Kernel version (e.g., 6.1)'
     required: true
   android_version:
-    description: 'Android version (e.g., android16)'
+    description: 'Android version (e.g., android14)'
     required: true
 
 runs:

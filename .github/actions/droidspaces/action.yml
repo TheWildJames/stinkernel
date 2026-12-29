@@ -2,13 +2,13 @@ name: Setup Droidspaces-OSS
 description: Clone and apply Droidspaces-OSS patches with version-specific fixes
 inputs:
   version:
-    description: 'Kernel config version (e.g., android15-6.6)'
+    description: 'Kernel config version (e.g., android14-6.1)'
     required: true
   android_version:
-    description: 'Android version (e.g., android15)'
+    description: 'Android version (e.g., android14)'
     required: true
   kernel_version:
-    description: 'Kernel version (e.g., 6.6)'
+    description: 'Kernel version (e.g., 6.1)'
     required: true
   os_patch_level:
     description: 'OS patch level (e.g., 2024-07)'
@@ -51,31 +51,8 @@ runs:
       shell: bash
       working-directory: ${{ github.workspace }}/kernel/common
       run: |
-        if [ "${{ inputs.version }}" == "android16-6.12" ]; then
-          cp ${{ github.workspace }}/Droidspaces-OSS/Documentation/resources/kernel-patches/GKI/kernel-6.12/001.GKI-6.12-or-above-fix_sysvipc_kabi.patch ./
-          patch -p1 < 001.GKI-6.12-or-above-fix_sysvipc_kabi.patch
-        elif [ "${{ inputs.version }}" == "android15-6.6" ]; then
-          #curl -L https://raw.githubusercontent.com/ravindu644/Droidspaces-OSS/main/Documentation/resources/kernel-patches/GKI/below-kernel-6.12/001.GKI-below-6.12-fix_sysvipc_kabi_1_2_3.patch
-          #curl -L https://raw.githubusercontent.com/ravindu644/Droidspaces-OSS/main/Documentation/resources/kernel-patches/GKI/below-kernel-6.12/001.GKI-below-6.12-fix_sysvipc_kabi_3_4_5.patch
-          cp ${{ github.workspace }}/Droidspaces-OSS/Documentation/resources/kernel-patches/GKI/below-kernel-6.12/001.GKI-below-6.12-fix_sysvipc_kabi_6_7_8.patch ./
-          patch -p1 < 001.GKI-below-6.12-fix_sysvipc_kabi_6_7_8.patch
-        elif [ "${{ inputs.version }}" == "android14-6.1" ]; then
-          #curl -L https://raw.githubusercontent.com/ravindu644/Droidspaces-OSS/main/Documentation/resources/kernel-patches/GKI/below-kernel-6.12/001.GKI-below-6.12-fix_sysvipc_kabi_1_2_3.patch
-          #curl -L https://raw.githubusercontent.com/ravindu644/Droidspaces-OSS/main/Documentation/resources/kernel-patches/GKI/below-kernel-6.12/001.GKI-below-6.12-fix_sysvipc_kabi_3_4_5.patch
-          cp ${{ github.workspace }}/Droidspaces-OSS/Documentation/resources/kernel-patches/GKI/below-kernel-6.12/001.GKI-below-6.12-fix_sysvipc_kabi_6_7_8.patch ./
-          patch -p1 < 001.GKI-below-6.12-fix_sysvipc_kabi_6_7_8.patch
-        elif [ "${{ inputs.version }}" == "android14-5.15" ]; then
-          cp ${{ github.workspace }}/Droidspaces-OSS/Documentation/resources/kernel-patches/GKI/below-kernel-6.12/001.GKI-below-6.12-fix_sysvipc_kabi_6_7_8.patch ./
-          patch -p1 < 001.GKI-below-6.12-fix_sysvipc_kabi_6_7_8.patch
-        elif [ "${{ inputs.version }}" == "android13-5.15" ]; then
-          cp ${{ github.workspace }}/Droidspaces-OSS/Documentation/resources/kernel-patches/GKI/below-kernel-6.12/001.GKI-below-6.12-fix_sysvipc_kabi_6_7_8.patch ./
-          patch -p1 < 001.GKI-below-6.12-fix_sysvipc_kabi_6_7_8.patch
-        elif [ "${{ inputs.version }}" == "android12-5.10" ] || [ "${{ inputs.version }}" == "android13-5.10" ]; then
-          cp ${{ github.workspace }}/Droidspaces-OSS/Documentation/resources/kernel-patches/GKI/below-kernel-6.12/001.GKI-below-6.12-fix_sysvipc_kabi_6_7_8.patch ./
-          patch -p1 < 001.GKI-below-6.12-fix_sysvipc_kabi_6_7_8.patch
-          cp ${{ github.workspace }}/Droidspaces-OSS/Documentation/resources/kernel-patches/GKI/below-kernel-6.12/002.5.10_or_lower_use_android_abi_padding_for_posix_mqueue.patch ./
-          patch -p1 < 002.5.10_or_lower_use_android_abi_padding_for_posix_mqueue.patch
-        fi
+        cp ${{ github.workspace }}/Droidspaces-OSS/Documentation/resources/kernel-patches/GKI/below-kernel-6.12/001.GKI-below-6.12-fix_sysvipc_kabi_6_7_8.patch ./
+        patch -p1 < 001.GKI-below-6.12-fix_sysvipc_kabi_6_7_8.patch
 
     - name: Keep stock anon dev numbering
       # DroidSpaces enables DEVTMPFS/POSIX_MQUEUE on trees whose stock config
@@ -103,13 +80,6 @@ runs:
           sed -i '/^\t\.fs_flags = FS_ANON_DEV_HIGH,$/d' drivers/base/devtmpfs.c
         fi
 
-    - name: Export IPC symbols for module linkage
-      if: inputs.version == 'android16-6.12' || inputs.version == 'android17-6.18'
-      shell: bash
-      working-directory: ${{ github.workspace }}/kernel/common
-      run: |
-        python3 "${{ github.workspace }}/.github/scripts/binder_ipc_ns_exports.py" "$PWD"
-
     - name: Append the DS configs to the wild fragment
       shell: bash
       working-directory: ${{ github.workspace }}/kernel/common
@@ -118,12 +88,4 @@ runs:
         A="${{ github.workspace }}/.github/actions/droidspaces"
         S="${{ github.workspace }}/.github/scripts/append_fragment.py"
         python3 "$S" "$A/droidspaces_defconfig.fragment" --dest wild_defconfig.fragment --label droidspaces
-        # CONFIG_SYSVIPC is only free where task_struct can absorb it. On 6.18 that
-        # requires the SysV task-table port, which is disabled, so the IPC pair is
-        # appended everywhere else and skipped there - enabling it on 6.18 moved
-        # 6,388 exported-symbol CRCs (run 43743517821) and the ABI gate rejected it.
-        if [ "${{ inputs.version }}" = "android17-6.18" ]; then
-          echo "[-] 6.18: skipping the IPC fragment (SysV task-table port is disabled)"
-        else
-          python3 "$S" "$A/droidspaces-ipc.fragment" --dest wild_defconfig.fragment --label droidspaces-ipc
-        fi
+        python3 "$S" "$A/droidspaces-ipc.fragment" --dest wild_defconfig.fragment --label droidspaces-ipc

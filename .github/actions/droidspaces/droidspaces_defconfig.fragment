@@ -1,13 +1,6 @@
-# DroidSpaces GKI config set - the part every family can take.
+# DroidSpaces GKI config set for android14-6.1.
 #
-# The IPC pair lives in droidspaces-ipc.fragment and is appended separately:
-# CONFIG_SYSVIPC adds two members to task_struct, and with CONFIG_MODVERSIONS
-# on 6.18 that moved 6,388 exported symbols' CRCs (measured on run 43743517821)
-# because the step that relocates those members - the 6.18 SysV task-table port
-# - is currently disabled. 6.12 and below take the IPC configs from their
-# DroidSpaces patch without touching task_struct, so the split is only about
-# 6.18 until that port is re-enabled.
-#
+# The IPC pair lives in droidspaces-ipc.fragment and is appended separately.
 # Namespaces. IPC_NS lives with the IPC pair in droidspaces-ipc.fragment: its
 # Kconfig depends on SYSVIPC, so without that it is undeclared-or-off and the
 # Kleaf fragment check fails with
@@ -34,7 +27,7 @@ CONFIG_IP6_NF_TARGET_MASQUERADE=y
 # macvlan mode (--net=macvlan); self-contained driver
 CONFIG_MACVLAN=y
 # UFW - reject target. Upstream's list says NETFILTER_XT_TARGET_REJECT,
-# which no 5.10/5.15/6.1/6.6/6.12/6.18 tree declares: the iptables
+# which no GKI tree declares: the iptables
 # REJECT target is built by ipt_REJECT.o under IP_NF_TARGET_REJECT
 # (net/ipv4/netfilter/Kconfig) and ip6t_REJECT.o under
 # IP6_NF_TARGET_REJECT. The old name was a silent no-op - the defconfig

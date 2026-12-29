@@ -1,7 +1,7 @@
 #!/usr/bin/env python3
 """Fix fanotify_fdinfo() arity in fs/notify/fdinfo.c after the SUSFS patch.
 
-The 5.10/5.15/6.1 SUSFS patches widen show_fdinfo() to a 3-argument callback
+The 6.1 SUSFS patch widens show_fdinfo() to a 3-argument callback
 when SUS_MOUNT or SUS_KSTAT is on:
 
     #if defined(CONFIG_KSU_SUSFS_SUS_MOUNT) || defined(CONFIG_KSU_SUSFS_SUS_KSTAT)

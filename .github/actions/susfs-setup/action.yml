@@ -6,7 +6,7 @@ inputs:
     required: false
     default: ""
   version:
-    description: 'Kernel config version (e.g., android15-6.6)'
+    description: 'Kernel config version (e.g., android14-6.1)'
     required: true
   root_flavor:
     description: 'Selected root implementation - pershoot patches only apply to next'
@@ -33,11 +33,7 @@ runs:
           return 1
         }
 
-        if [ "${{ inputs.version }}" = "android17-6.18" ]; then
-          SUSFS_BRANCH="gki-android16-6.12"
-        else
-          SUSFS_BRANCH="gki-${{ inputs.version }}"
-        fi
+        SUSFS_BRANCH="gki-${{ inputs.version }}"
         SUSFS_REPO="https://gitlab.com/simonpunk/susfs4ksu.git"
 
         echo "Preparing SUSFS for branch: $SUSFS_BRANCH"
@@ -62,12 +58,10 @@ runs:
         #   fc2d95b7 kernel_patches: fs/susfs: Implement SuSFS and Toolkit coexistence
         #   20d0096f kernel_patches: fs/susfs: Enhance priority UID filter
         # They touch only kernel_patches/fs/susfs.c and were verified clean on
-        # 5.10, 5.15, 6.1, 6.6 and 6.12. The SELinux time side-channel commit
-        # (09c078d3) also rewrites the version-specific 50_add patch, conflicts on
-        # every family except 6.1, and is intentionally not picked.
-        # Fail-loud: a failed pick must kill the job, never march on with a
-        # half-merged tree. 6.18 builds clone the 6.12 branch, so it takes the
-        # same three picks.
+        # 6.1. The SELinux time side-channel commit (09c078d3) also rewrites the
+        # version-specific 50_add patch, conflicts on 6.1, and is intentionally
+        # not picked. Fail-loud: a failed pick must kill the job, never march on
+        # with a half-merged tree.
         if [ "${{ inputs.root_flavor }}" = "next" ]; then
           git fetch https://gitlab.com/pershoot/susfs4ksu.git \
             63b9e3790af4dc66ff98ed095bd11070d393b6a1 \

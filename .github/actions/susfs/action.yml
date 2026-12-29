@@ -10,13 +10,13 @@ inputs:
     required: false
     default: ""
   version:
-    description: 'Kernel config version (e.g., android15-6.6)'
+    description: 'Kernel config version (e.g., android14-6.1)'
     required: true
   android_version:
-    description: 'Android version (e.g., android15)'
+    description: 'Android version (e.g., android14)'
     required: true
   kernel_version:
-    description: 'Kernel version (e.g., 6.6)'
+    description: 'Kernel version (e.g., 6.1)'
     required: true
   os_patch_level:
     description: 'OS patch level (e.g., 2024-07)'
@@ -42,11 +42,7 @@ runs:
       shell: bash
       run: |
         set -euo pipefail
-        if [ "${{ inputs.root_flavor }}" = "next" ] && [ "${{ inputs.version }}" = "android17-6.18" ]; then
-          BRANCH="gki-android16-6.12"
-          SUSFS_COMMIT="$(git ls-remote https://gitlab.com/simonpunk/susfs4ksu.git "refs/heads/${BRANCH}" | cut -f1)"
-          echo "KernelSU-Next: resolving SUSFS at latest on ${BRANCH} -> ${SUSFS_COMMIT}"
-        elif [ "${{ inputs.root_flavor }}" = "next" ]; then
+        if [ "${{ inputs.root_flavor }}" = "next" ]; then
           BRANCH="gki-${{ inputs.android_version }}-${{ inputs.kernel_version }}"
           SUSFS_COMMIT="$(git ls-remote https://gitlab.com/simonpunk/susfs4ksu.git "refs/heads/${BRANCH}" | cut -f1)"
           echo "KernelSU-Next: resolving SUSFS at latest on ${BRANCH} -> ${SUSFS_COMMIT}"
@@ -190,70 +186,3 @@ runs:
     # (susfs-revert-patches removed 2026-10-27: its only live step rewrote
     # `goto show_pad;`, a line SUSFS stopped emitting in ef16cbc (2026-05-10);
     # the gated sources no longer contain it either, so the step was a no-op.)
-
-    - name: Fix selinux_hide pointer-bool-conversion on 6.6+ (ALL branches)
-      # Not a SUSFS fix: selinux_hide.c ships in the root flavour's own tree, so this is
-      # needed whenever a root flavour is built, SUSFS or not. With no root there is no
-      # such file and the list below is empty - gated so that case is explicit.
-      if: inputs.root_flavor != '' && inputs.root_flavor != 'none'
-      # Runs whether or not SUSFS patches were applied: every root flavor
-      # compiles its own selinux_hide.c, and 6.6+ clang turns the bare
-      # `if (fn)` forms into -Werror. The file list used to be fed from
-      # `find`; a 2026 rewrite to `while read` lost the producer and the
-      # step silently iterated zero files. Enumerate explicitly.
-      shell: bash
-      run: |
-        set -euo pipefail
-        KVER="${{ inputs.kernel_version }}"
-        if [ "$(printf '%s\n' "6.6" "$KVER" | sort -V | head -n1)" != "6.6" ]; then
-          echo "[-] KVER $KVER < 6.6; no selinux_hide fix needed"
-          exit 0
-        fi
-        echo "[*] KVER $KVER >= 6.6, patching selinux_hide.c (all flavors/branches)"
-        mapfile -d '' FILES < <(find "$GITHUB_WORKSPACE/kernel" -name selinux_hide.c \
-          -not -path '*/.git/*' -print0 2>/dev/null || true)
-        if [ "${#FILES[@]}" -eq 0 ]; then
-          echo "[-] no selinux_hide.c under $GITHUB_WORKSPACE/kernel (root_flavor='${{ inputs.root_flavor }}'); nothing to patch"
-          exit 0
-        fi
-        for f in "${FILES[@]}"; do
-          # After SUSFS 10_enable (kernelsu only) the declaration becomes
-          #   extern void security_dump_masked_av_fn(...)   (a function)
-          #   if (func) / if (func != NULL) both trigger -Werror:
-          #     -Wpointer-bool-conversion  vs  -Wtautological-pointer-compare
-          # For the function form,  &func != NULL  silences both (clang note).
-          # For the pointer form (bakasu/next/sukisu-ultra/finasu, no 10_enable) we want ptr != NULL.
-          if grep -q "extern void security_dump_masked_av_fn" "$f"; then
-            echo "[*] $f is extern-function form (10_enable applied), patching with &"
-            sed -i 's/if (security_dump_masked_av_fn)/if (\&security_dump_masked_av_fn)/g' "$f"
-            sed -i 's/if (security_dump_masked_av_fn != NULL)/if (\&security_dump_masked_av_fn != NULL)/g' "$f"
-            sed -i 's/if (context_struct_compute_av_fn)/if (\&context_struct_compute_av_fn)/g' "$f"
-            sed -i 's/if (context_struct_compute_av_fn != NULL)/if (\&context_struct_compute_av_fn != NULL)/g' "$f"
-            echo "[+] Patched $f (function form)"
-          elif grep -q "if (security_dump_masked_av_fn" "$f"; then
-            echo "[*] $f is pointer form, patching with != NULL"
-            sed -i 's/if (security_dump_masked_av_fn)/if (security_dump_masked_av_fn != NULL)/g' "$f"
-            sed -i 's/if (context_struct_compute_av_fn)/if (context_struct_compute_av_fn != NULL)/g' "$f"
-            echo "[+] Patched $f (pointer form)"
-          else
-            echo "[*] $f already patched"
-          fi
-          # Next (and tiann without 10_enable fallback) declares the 3 helpers as
-          # static on 6.6, but kernel hooks.c/selinuxfs.c reference them as extern
-          # after SUSFS (BakaSU uses __maybe_static -> global). Strip static so
-          # the linker can resolve security_context_to_sid_with_policy etc.
-          if grep -q "^static int security_context_to_sid_with_policy" "$f"; then
-            echo "[*] Stripping static from $f helpers (Next 6.6)"
-            sed -i 's/^static int security_context_to_sid_with_policy/int security_context_to_sid_with_policy/g' "$f"
-            sed -i 's/^static int security_sid_to_context_with_policy/int security_sid_to_context_with_policy/g' "$f"
-            sed -i 's/^static void security_compute_av_user_with_policy/void security_compute_av_user_with_policy/g' "$f"
-            # tiann's definition carries __nocfi on 6.6+, so the plain pattern
-            # above misses it and the prototype loses static while the
-            # definition keeps it:
-            #   error: static declaration of 'security_compute_av_user_with_policy'
-            #          follows non-static declaration
-            sed -i 's/^static void __nocfi security_compute_av_user_with_policy/void __nocfi security_compute_av_user_with_policy/g' "$f"
-            # also forward decls (same prefix, same sed covers them)
-            echo "[+] Stripped static from $f"
-          fi
-        done

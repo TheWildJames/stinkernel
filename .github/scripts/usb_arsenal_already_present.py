@@ -1,8 +1,8 @@
 #!/usr/bin/env python3
 """Report whether a USB-Arsenal patch is already present in the kernel tree.
 
-A newer kernel can ship a fix that an older patch set still carries. 6.1 with the
-5.15 set is exactly that: 0005 ("f_hid: move list and spinlock inits") is already
+A newer kernel can ship a fix that an older patch set still carries. The
+6.1 set is exactly that: an f_hid init patch is already
 in android14-6.1's f_hid.c, but with different surrounding context, so `git apply`
 refuses it and `git apply --reverse --check` refuses too - it is neither appliable
 nor cleanly reversible.

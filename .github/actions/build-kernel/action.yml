@@ -46,34 +46,7 @@ runs:
     #       exit 1
     #     fi
 
-    - name: 'Build Kernel (build.sh)'
-      # android12-* and android13-* are the trees that still use build/build.sh.
-      if: startsWith(inputs.version, 'android12') || startsWith(inputs.version, 'android13')
-      shell: bash
-      working-directory: ${{ github.workspace }}/kernel
-      run: |
-        set -euo pipefail
-        if [ "${{ inputs.page_size }}" != "4k" ]; then
-          echo "ERROR: page_size=${{ inputs.page_size }} is only supported by the Kleaf (Bazel) build; this tree uses build/build.sh." >&2
-          exit 1
-        fi
-        # A build-config fragment, not a Kconfig one: build.sh sources it, and the
-        # POST_DEFCONFIG_CMDS it sets is what merges our config into .config.
-        cp "${{ github.workspace }}/.github/actions/build-kernel/legacy-fragment.config" legacy-fragment.config
-        export BUILD_CONFIG_FRAGMENTS="legacy-fragment.config"
-        BUILD_GKI_ARTIFACTS="" \
-        BUILD_GKI_CERTIFICATION_TOOLS=0 \
-        BUILD_SYSTEM_DLKM=0 \
-        SKIP_VENDOR_BOOT=1 \
-        SKIP_EXT_MODULES=1 \
-        SKIP_CP_KERNEL_HDR=1 \
-        OUT_DIR="/home/runner/out" \
-        LTO=thin \
-        BUILD_CONFIG=common/build.config.gki.aarch64 \
-        build/build.sh -j"$(nproc)"
-
     - name: 'Build Kernel (Kleaf)'
-      if: ${{ !startsWith(inputs.version, 'android12') && !startsWith(inputs.version, 'android13') }}
       shell: bash
       working-directory: ${{ github.workspace }}/kernel
       run: |

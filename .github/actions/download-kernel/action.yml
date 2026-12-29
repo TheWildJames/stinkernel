@@ -6,7 +6,7 @@ inputs:
     description: 'Android version (e.g., android14)'
     required: true
   kernel_version:
-    description: 'Kernel version (e.g., 5.15, 6.1)'
+    description: 'Kernel version (e.g., 6.1)'
     required: true
   version:
     description: 'Combined version (e.g., android14-6.1)'
@@ -74,8 +74,8 @@ runs:
 
         # Retry policy: googlesource periodically serves deprecated branches
         # at ZERO progress - the fetch hangs with no bytes and only dies when
-        # the timeout wrapper kills it 20 minutes later (run 37814552622,
-        # android13-5.10-2022-05: 3 x 15m stalls, all dead time). Two fixes:
+        # the timeout wrapper kills it 20 minutes later (three 15-minute
+        # stalls, all dead time). Two fixes:
         #   1. git's own lowSpeed abort (http.lowSpeedLimit/lowSpeedTime):
         #      die after 60s below 1KB/s instead of idling to the wall clock,
         #      so a stalled attempt costs ~1-2 min, not 15.
@@ -87,11 +87,11 @@ runs:
         # window gets spaced-out retries rather than rapid-fire reruns.
         MAX_RETRIES=5
         # Sync wall clock. The first attempt is a cold clone of every project
-        # and is the one that has to survive a slow branch: 6.18.20 (2026-04)
-        # measures 839s and 1078s across runs while 6.18.32/39/lts finish in
-        # ~270-290s on the same runner, so a 20m ceiling was within two minutes
-        # of killing a healthy sync and restarting it from scratch. Retries keep
-        # 20m - they are warm-ish and should never need more.
+        # and is the one that has to survive a slow branch: the slowest
+        # branches have measured over 800s across runs while typical ones finish
+        # in ~270-290s on the same runner, so a 20m ceiling was within two
+        # minutes of killing a healthy sync and restarting it from scratch.
+        # Retries keep 20m - they are warm-ish and should never need more.
         SYNC_TIMEOUTS=("30m" "20m" "20m" "20m" "20m")
         RETRY_DELAYS=(15 30 60 120 240)
         # --jobs-checkout is the local-work knob (git checkout), so cores are the
@@ -146,8 +146,8 @@ runs:
             # GKI manifests declare `sync-j="4"` themselves (that is where the
             # old hard-coded -j4 came from -- AOSP's default for every client,
             # not a CPU budget). repo caps concurrency at the project count, so
-            # the effective parallelism is min(REPO_SYNC_JOBS, projects): 10 for
-            # 5.10, 50 for 6.12. Log both plus the elapsed time so a smoke run
+            # the effective parallelism is min(REPO_SYNC_JOBS, projects). Log
+            # both plus the elapsed time so a smoke run
             # says whether the link or the server was the limit.
             PROJECT_COUNT=$(grep -c '<project' "$DEFAULT_MANIFEST_PATH" 2>/dev/null || true)
             echo "[*] repo sync: ${PROJECT_COUNT:-?} project(s), -j${REPO_SYNC_JOBS}, --jobs-checkout=${REPO_CHECKOUT_JOBS}"

@@ -2,7 +2,7 @@ name: 'Setup Misc Configs'
 description: 'Set up kernel configuration fragment with miscellaneous options'
 inputs:
   version:
-    description: 'Kernel config version (e.g., android14-6.12)'
+    description: 'Kernel config version (e.g., android14-6.1)'
     required: true
   kernel_version:
     description: 'Kernel version (e.g., 6.1)'

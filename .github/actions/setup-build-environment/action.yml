@@ -3,7 +3,7 @@ description: 'Clones dependencies and exports mkbootimg/avbtool paths'
 
 inputs:
   version:
-    description: 'Kernel config version (e.g., android12-5.10)'
+    description: 'Kernel config version (e.g., android14-6.1)'
     required: true
   sublevel:
     description: 'Kernel sublevel'
@@ -80,7 +80,7 @@ runs:
           [ "$(git -C "${{ github.workspace }}/AnyKernel3" rev-parse HEAD)" = "${{ inputs.anykernel3_commit }}" ] || { echo "AnyKernel3 pin mismatch" >&2; exit 1; }
         fi
 
-    # NOTE: the old 'Install build deps for BTF generation (android12-5.10)'
+    # NOTE: the old 'Install build deps for BTF generation'
     # step (apt-get dwarves + libelf-dev) was removed. It was a leftover
     # duplicate: the btf action installs its own build deps and builds
     # pahole 1.31 from source, which shadows anything apt provides. Its only

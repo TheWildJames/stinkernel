@@ -28,7 +28,7 @@ runs:
         # Legacy build.sh writes ${OUT_DIR}/common/Module.symvers (it builds with
         # O=${OUT_DIR}/common); Kleaf writes the bazel-bin path above and
         # ${OUT_DIR}/dist from a dist target. Without the middle candidate every
-        # 5.10/5.15 leg failed the gate with "no Module.symvers in this build"
+        # Older GKI legs failed the gate with "no Module.symvers in this build"
         # even though the kernel had built.
         [ -s "$SYMVERS" ] || SYMVERS="${OUT_DIR:-/home/runner/out}/common/Module.symvers"
         [ -s "$SYMVERS" ] || SYMVERS="${OUT_DIR:-/home/runner/out}/dist/Module.symvers"
@@ -43,7 +43,7 @@ runs:
           STG=$(find -L . "${OUT_DIR:-/home/runner/out}" -maxdepth 8 \
                   -name 'abi.stg' ! -path '*microdroid*' -type f -size +0 2>/dev/null | head -n1)
         fi
-        # 5.10 and 5.15 predate the .stg; they carry the same CRCs as attributes
+        # Older GKI trees predate the .stg; they carry the same CRCs as attributes
         # of <elf-symbol> in the libabigail XML.
         XML=$(find -L . "${OUT_DIR:-/home/runner/out}" -maxdepth 8 \
                 -name 'abi_gki_aarch64.xml' -type f -size +0 2>/dev/null | head -n1)
@@ -92,7 +92,7 @@ runs:
           ' "$STG" | LC_ALL=C sort -u > /tmp/stock.tsv
         elif [ -n "${XML:-}" ] && [ -f "$XML" ]; then
           echo "ABI gate: stock=$XML (.xml)"
-          # 5.10/5.15 predate the .stg: same CRCs, carried as attributes of
+          # Older GKI trees predate the .stg: same CRCs, carried as attributes of
           # <elf-symbol name='X' … crc='0x…'/> in the libabigail XML.
           perl -ne 'if (/<elf-symbol\b([^>]*)>/) { $a = $1;
               ($n) = $a =~ /name=.([^\x27]+)./;
@@ -115,7 +115,7 @@ runs:
 
         # Compare numerically, not as text: Module.symvers zero-pads its CRCs to
         # 8 digits and the libabigail XML does not (0x0b30d744 vs 0xb30d744), which
-        # otherwise shows up as hundreds of phantom mismatches on 5.10/5.15.
+        # otherwise shows up as hundreds of phantom mismatches on older trees.
         for f in /tmp/ours.tsv /tmp/stock.tsv; do
           perl -F'\t' -lane 'printf "%s\t0x%08x\n", $F[0], hex($F[1]) if @F >= 2' "$f" \
             | LC_ALL=C sort -u > "$f.norm" && mv "$f.norm" "$f"

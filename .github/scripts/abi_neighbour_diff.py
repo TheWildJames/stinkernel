@@ -2,21 +2,21 @@
 """Explain ABI drift by comparing each differing symbol against the ABI oracles
 of the release before and the release after the tree being built.
 
-Motivation: a 5.10.185 leg fails on `is_ashmem_file` while ashmem.c is identical
-to the next release's. A single oracle can be stale or can be generated with a
+Motivation: a kernel leg can fail on a symbol while its source file is
+identical to the next release's. A single oracle can be stale or generated with a
 different toolchain; the neighbouring releases show which value the codebase
 actually converged on, which is the difference between "our build diverged" and
 "this tree's ABI file was never regenerated".
 
 The ABI files are immutable per tag, so this is reproducible:
-  android/abi_gki_aarch64.xml   (5.10 / 5.15 era, crc as an elf-symbol attribute)
+  android/abi_gki_aarch64.xml   (older era, crc as an elf-symbol attribute)
   gki/aarch64/abi.stg           (6.1+ era, crc: 0x... + name: "...")
 
 Called by the ABI gate only when drift was found; it prints and returns 0 so it
 never changes the gate's verdict.
 
 Usage:
-  abi_neighbour_diff.py --family android12-5.10 --date 2023-09 \
+  abi_neighbour_diff.py --family android14-6.1 --date 2025-01 \
       --drift /tmp/drift.tsv [--max-symbols 10]
 """
 

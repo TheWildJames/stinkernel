@@ -10,7 +10,7 @@ runs:
       run: |
         # Clean dirty flags and ABI exports based on build system
         if [ -f "build/build.sh" ]; then
-          # Old build system (5.10, 5.15, early 6.1)
+          # Older build system (early 6.1)
           sed -i 's/-dirty//' common/scripts/setlocalversion
         else
           # Bazel build system (newer kernels)

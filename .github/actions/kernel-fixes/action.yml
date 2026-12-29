@@ -42,49 +42,9 @@ runs:
             MAKEFILE_FIXED="false"
           fi
           echo "MAKEFILE_FIXED=$MAKEFILE_FIXED" >> $GITHUB_ENV
-           if [[ "${{ inputs.version }}" == "android13-5.10" && "${{ inputs.sublevel }}" -le 186 ]] || \
-             [[ "${{ inputs.version }}" == "android13-5.15" && "${{ inputs.sublevel }}" -le 119 ]] || \
-             [[ "${{ inputs.version }}" == "android14-5.15" && "${{ inputs.sublevel }}" -le 110 ]]; then
-            echo "[*] Applying parse-options.c fixes."
-            sed -i '/char \*buf = NULL;/a int i;' tools/lib/subcmd/parse-options.c 2>/dev/null || true
-            sed -i 's/for (int i = 0; subcommands\[i\]; i++) {/for (i = 0; subcommands[i]; i++) {/' tools/lib/subcmd/parse-options.c 2>/dev/null || true
-            sed -i '/if (subcommands) {/a int i;' tools/lib/subcmd/parse-options.c 2>/dev/null || true
-            sed -i 's/for (int i = 0; subcommands\[i\]; i++)/for (i = 0; subcommands[i]; i++)/' tools/lib/subcmd/parse-options.c 2>/dev/null || true
-            echo "PARSE_OPTIONS_FIXED=true" >> $GITHUB_ENV
-          else
-            echo "PARSE_OPTIONS_FIXED=false" >> $GITHUB_ENV
-          fi
         else
           echo "[-] GLIBC version < 2.38, skipping Makefile fix."
         fi
-
-    - name: 'Apply mmap.c fix for specific versions'
-      shell: bash
-      if: inputs.version == 'android15-6.6' && inputs.sublevel <= '58'
-      working-directory: ${{ github.workspace }}/kernel/common
-      run: |
-        echo "[*] Checking for android15 + kernel 6.6 include fix..."
-        if [[ "${{ inputs.android_version }}" == "android15" && "${{ inputs.kernel_version }}" == "6.6" ]]; then
-          echo "[+] android15 + 6.6, checking for fs.h include."
-          cd "${{ github.workspace }}/kernel/common"
-          if ! grep -qxF '#include <trace/hooks/fs.h>' ./fs/namespace.c; then
-            echo "[*] Adding missing #include <trace/hooks/fs.h> to fs/namespace.c."
-            sed -i '/#include <trace\/hooks\/blk.h>/a #include <trace\/hooks\/fs.h>' ./fs/namespace.c
-            echo "MMAP_NAMESPACE_FIX=true" >> "$GITHUB_ENV"
-          else
-            echo "[*] #include <trace/hooks/fs.h> already present."
-            echo "MMAP_NAMESPACE_FIX=already_present" >> "$GITHUB_ENV"
-          fi
-        fi
-
-    - name: 'Apply mmap.c fix for specific versions'
-      shell: bash
-      if: (inputs.version == 'android12-5.10' && inputs.sublevel == 226) || (inputs.version == 'android13-5.10' && inputs.sublevel == 223) || (inputs.version == 'android13-5.15' && inputs.sublevel == 167) || (inputs.version == 'android14-5.15' && inputs.sublevel == 167)
-      working-directory: ${{ github.workspace }}/kernel/common
-      run: |
-        echo "[*] Applying mmap.c fix for specific version combo."
-        sed -i 's/\s*vm_flags_clear(new_vma, VM_PAD_MASK);/                new_vma->vm_flags \&= ~VM_PAD_MASK;/' mm/mmap.c
-        echo "MMAP_VM_FLAGS_FIX=true" >> "$GITHUB_ENV"
 
     - name: 'Raise EROFS LZ4 in-place decompression margin to 65'
       shell: bash
@@ -114,28 +74,8 @@ runs:
             echo "- Makefile EXTRA_CFLAGS fix: pattern not found" >> "$SUMMARY_FILE"
           fi
 
-          if [ "${PARSE_OPTIONS_FIXED:-false}" = "true" ]; then
-            echo "- parse-options.c fix: applied" >> "$SUMMARY_FILE"
-          else
-            echo "- parse-options.c fix: not applicable" >> "$SUMMARY_FILE"
-          fi
         else
           echo "- Makefile EXTRA_CFLAGS fix: skipped because GLIBC < 2.38" >> "$SUMMARY_FILE"
-          echo "- parse-options.c fix: skipped because GLIBC < 2.38" >> "$SUMMARY_FILE"
-        fi
-
-        if [ "${MMAP_NAMESPACE_FIX:-not_applicable}" = "true" ]; then
-          echo "- fs/namespace.c include fix: applied" >> "$SUMMARY_FILE"
-        elif [ "${MMAP_NAMESPACE_FIX:-not_applicable}" = "already_present" ]; then
-          echo "- fs/namespace.c include fix: already present" >> "$SUMMARY_FILE"
-        else
-          echo "- fs/namespace.c include fix: not applicable" >> "$SUMMARY_FILE"
-        fi
-
-        if [ "${MMAP_VM_FLAGS_FIX:-not_applicable}" = "true" ]; then
-          echo "- mm/mmap.c VM_PAD_MASK fix: applied" >> "$SUMMARY_FILE"
-        else
-          echo "- mm/mmap.c VM_PAD_MASK fix: not applicable" >> "$SUMMARY_FILE"
         fi
 
         if [ "${EROFS_LZ4_MARGIN_FIX:-not_applicable}" = "true" ]; then
