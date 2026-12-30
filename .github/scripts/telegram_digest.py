@@ -64,6 +64,7 @@ ROOT_URLS = {
     "bakasu": "https://github.com/Baka-SU/BakaSU/commit/",
     "sukisu-ultra": "https://github.com/SukiSU-Ultra/SukiSU-Ultra/commit/",
     "kowsu": "https://github.com/KOWX712/KernelSU/commit/",
+    "wildksu": "https://github.com/pershoot/KernelSU-Next/commit/",
 }
 
 # Flavor -> manager APK artifact patterns (fnmatch against the run's
@@ -80,13 +81,14 @@ FLAVOR_MANAGERS = {
     # history has ever carried a spoofed artifact. One pattern, one link -
     # a BakaSU_v*spoofed* entry here would silently match nothing.
     "BakaSU": [("BakaSU_v*", None)],
+    "Wild_KSU": [("Wild_KSU_*.apk", None)],
 }
 
 # Manager-link flavor order (user request 2026-10-13): KernelSU first, then
 # KernelSU-Next with its trailing spoofed link, then BakaSU with its spoofed.
 # Any other flavor keeps alphabetical order after these.
 MANAGER_FLAVOR_ORDER = ["KernelSU", "KernelSU-Next", "BakaSU",
-                        "SukiSU-Ultra", "KowSU"]
+                        "SukiSU-Ultra", "KowSU", "Wild_KSU"]
 
 
 def ordered_manager_flavors(flavors) -> list:
@@ -285,7 +287,7 @@ def main() -> int:
         # built a sublevel gets its own link (a KernelSU-Next + BakaSU
         # dispatch produces two kernels per version - both link).
         FLAVOR_ORDER = ["KernelSU-Next", "KernelSU", "BakaSU",
-                        "SukiSU-Ultra", "KowSU"]
+                        "SukiSU-Ultra", "KowSU", "Wild_KSU"]
         flav_order = [f for f in FLAVOR_ORDER if f in e["flavors"]] + \
                      sorted(f for f in e["flavors"] if f not in FLAVOR_ORDER)
         sub_flav = {}  # (tag, flavor) -> nightly.link url
@@ -375,7 +377,7 @@ def main() -> int:
         # release notes' per-flavor Root lines.
         root_line = ""
         roots_sorted = [r for r in ("next", "kernelsu", "bakasu",
-                                    "sukisu-ultra", "kowsu") if r in e["roots"]]
+                                    "sukisu-ultra", "kowsu", "wildksu") if r in e["roots"]]
         roots_sorted += [r for r in sorted(e["roots"]) if r not in roots_sorted]
         rlines = []
         rlines_rich = []

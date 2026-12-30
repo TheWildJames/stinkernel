@@ -22,7 +22,7 @@ Every build from this repository targets **`6.1.176-android14`** (manifest `andr
 
 ## Features
 
-- **KernelSU flavors** — KernelSU, KernelSU-Next, BakaSU, SukiSU Ultra, FinaSU, KowSU, or a No Root build
+- **KernelSU flavors** — KernelSU, KernelSU-Next, Wild_KSU, BakaSU, SukiSU Ultra, FinaSU, KowSU, or a No Root build
 - **SUSFS** — susfs4ksu root hiding (including Ptrace Leak Fix and Unicode Fix)
 - **NoMount / Mountify** — mount metamodules
 - **Baseband Guard** — partition and device-node protection
@@ -53,6 +53,7 @@ Every build from this repository targets **`6.1.176-android14`** (manifest `andr
 - **KernelSU** — [tiann](https://github.com/tiann/KernelSU)
 - **KernelSU-Next** — [rifsxd](https://github.com/KernelSU-Next/KernelSU-Next)
 - **KernelSU-Next SUSFS Fork** — [pershoot](https://github.com/pershoot/KernelSU-Next)
+- **Wild_KSU** — [TheWildJames](https://github.com/TheWildJames/Wild_KSU)
 - **BakaSU** (formerly ReSukiSU) — [BakaSU](https://github.com/Baka-SU/BakaSU)
 - **FinaSU** — [LyraVoid](https://github.com/LyraVoid/FinaSU)
 - **Suki-SU Ultra** — [SukiSU Ultra](https://github.com/sukisu-ultra/sukisu-ultra)

@@ -65,7 +65,10 @@ runs:
         # Each selected root must ship ALL manager APK builds. KernelSU-Next publishes
         # its manager APKs (manager + manager-spoofed) from the official dev-tip
         # build-manager-ci run; kernelsu (KernelSU), BakaSU, SukiSU-Ultra, FinaSU and
-        # KowSU expose theirs as CI-run artifacts. All are pinned to an exact commit.
+        # KowSU expose theirs as CI-run artifacts; Wild_KSU prefers its latest GitHub
+        # release asset and falls back to Build Manager CI artifacts when no release
+        # exists yet. Kernel roots are pinned to an exact commit where upstream
+        # provides CI; Wild_KSU tracks the latest manager build for wild.
         # No Root ships no manager.
         #
         # Shared by main.yml (build pipeline) and managers.yml (APK pipeline). Every
@@ -122,6 +125,34 @@ runs:
             "$(echo "$fb" | jq -r '.workflow_runs[0].head_sha // empty')"
         }
 
+        # Find the newest workflow run matching query whose artifacts include every
+        # requested name. Used when an upstream workflow's overall conclusion can be
+        # failure/cancelled (e.g. one optional platform job) while the manager job
+        # itself succeeded and uploaded artifacts. Echoes "<run_id> <head_sha>".
+        find_artifact_run() { # owner repo wf query artifact...
+          local owner="$1" repo="$2" wf="$3" query="$4"; shift 4
+          local run_id artifact ok sha
+          while IFS= read -r run_id; do
+            [[ -z "$run_id" ]] && continue
+            ok=1
+            for artifact in "$@"; do
+              if ! gh api "repos/$owner/$repo/actions/runs/$run_id/artifacts?per_page=100" \
+                   --jq '.artifacts[] | select(.expired == false) | .name' \
+                   | grep -Fxq "$artifact"; then
+                ok=0
+                break
+              fi
+            done
+            if [ "$ok" = 1 ]; then
+              sha="$(gh api "repos/$owner/$repo/actions/runs/$run_id" --jq '.head_sha // empty')"
+              printf '%s %s\n' "$run_id" "$sha"
+              return 0
+            fi
+          done < <(gh api "repos/$owner/$repo/actions/workflows/$wf/runs?$query&per_page=30" \
+                     --jq '.workflow_runs[].id')
+          return 1
+        }
+
         # Emits into REC (never stdout): a function called as $(resolve_one) runs
         # in a subshell, where `exit 1` would only kill the substitution and the
         # strict-mode/validation failures below would silently pass.
@@ -142,7 +173,7 @@ runs:
         REC=""
         resolve_one() { # flavor
           local flavor="$1"
-          local owner repo wf branch want stock pinned run_id mc note=""
+          local owner repo wf branch want stock pinned run_id mc note="" prefer_release=0
           # Exact commit this flavor's kernel embeds (empty when called from
           # managers.yml, which pins through the individual *_commit inputs).
           mc="$(matrix_commit "$flavor")"
@@ -199,12 +230,51 @@ runs:
               branch="master"; want="manager"
               resolve_stock "" kowsu_commit https://github.com/KOWX712/KernelSU.git master
               ;;
+            wildksu)
+              # Prefer Wild_KSU's latest GitHub release APK. If no release is
+              # published yet, fall back to the manager/manager-spoofed
+              # artifacts from its Build Manager CI on `wild`. The kernel/root
+              # side is pershoot's KernelSU-Next dev-susfs; root-setup overlays
+              # Wild_KSU's manager trust pair.
+              owner="TheWildJames"; repo="Wild_KSU"; wf="build-manager-ci.yml"
+              branch="wild"; want="manager,manager-spoofed"; prefer_release=1
+              resolve_stock "" wildksu_commit https://github.com/TheWildJames/Wild_KSU.git wild
+              ;;
             *)
               echo "skipping unknown flavor: $flavor" >&2
               REC=""
               return 0
               ;;
           esac
+          if [ "$prefer_release" = "1" ]; then
+            local rel tag apk_count found found_sha
+            local -a REQ
+            IFS=',' read -ra REQ <<< "$want"
+            rel="$(gh api "repos/$owner/$repo/releases/latest" 2>/dev/null || true)"
+            tag="$(printf '%s' "$rel" | jq -r '.tag_name // empty' 2>/dev/null || true)"
+            apk_count="$(printf '%s' "$rel" | jq -r '[.assets[]? | select(.name | endswith(".apk"))] | length' 2>/dev/null || echo 0)"
+            if [ -n "$tag" ] && [ "${apk_count:-0}" -gt 0 ]; then
+              printf -v REC '{"flavor":"%s","owner":"%s","repo":"%s","source":"release","run_id":null,"stock":"%s","want":"%s","note":""}' \
+                "$flavor" "$owner" "$repo" "$tag" "$want"
+              return 0
+            fi
+            echo "No published Wild_KSU manager release; falling back to Build Manager CI artifacts" >&2
+            # Prefer a run for the same commit root-setup will clone.
+            found="$(find_artifact_run "$owner" "$repo" "$wf" "head_sha=$STOCK" "${REQ[@]}" 2>/dev/null || true)"
+            if [ -z "$found" ]; then
+              found="$(find_artifact_run "$owner" "$repo" "$wf" "branch=$branch" "${REQ[@]}" 2>/dev/null || true)"
+            fi
+            if [ -z "$found" ]; then
+              echo "ERROR: no Wild_KSU release or Build Manager CI artifacts for ${repo}" >&2
+              exit 1
+            fi
+            read -r run_id found_sha <<< "$found"
+            stock="${found_sha:-$STOCK}"
+            echo "Using Wild_KSU Build Manager CI run ${run_id} at ${stock:0:12}" >&2
+            printf -v REC '{"flavor":"%s","owner":"%s","repo":"%s","source":"run","run_id":%s,"stock":"%s","want":"%s","note":"fallback"}' \
+              "$flavor" "$owner" "$repo" "$run_id" "$stock" "$want"
+            return 0
+          fi
           stock="$STOCK"; pinned="$PINNED"
 
           run_id="$(find_run "$owner" "$repo" "$wf" "$stock")"
@@ -248,6 +318,7 @@ runs:
           SukiSU-Ultra) resolve_one sukisu-ultra; LIST=$(jq -c -n '[inputs]' <<< "$REC") ;;
           KowSU) resolve_one kowsu; LIST=$(jq -c -n '[inputs]' <<< "$REC") ;;
           FinaSU) resolve_one finasu; LIST=$(jq -c -n '[inputs]' <<< "$REC") ;;
+          Wild_KSU) resolve_one wildksu; LIST=$(jq -c -n '[inputs]' <<< "$REC") ;;
           *) echo "Skipping manager resolution (no root flavor / none)." >&2 ;;
         esac
         if [ -n "$LIST" ]; then

@@ -9,7 +9,7 @@ inputs:
     description: 'Kernel config version (e.g., android14-6.1)'
     required: true
   root_flavor:
-    description: 'Selected root implementation - pershoot patches only apply to next'
+    description: 'Selected root implementation - pershoot patches apply to next and wildksu'
     required: false
     default: ""
 
@@ -62,7 +62,7 @@ runs:
         # version-specific 50_add patch, conflicts on 6.1, and is intentionally
         # not picked. Fail-loud: a failed pick must kill the job, never march on
         # with a half-merged tree.
-        if [ "${{ inputs.root_flavor }}" = "next" ]; then
+        if [ "${{ inputs.root_flavor }}" = "next" ] || [ "${{ inputs.root_flavor }}" = "wildksu" ]; then
           git fetch https://gitlab.com/pershoot/susfs4ksu.git \
             63b9e3790af4dc66ff98ed095bd11070d393b6a1 \
             fc2d95b7b303229b74bef3f959c1a7708cf69621 \

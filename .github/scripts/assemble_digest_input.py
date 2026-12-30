@@ -37,6 +37,7 @@ RID_BY_LABEL = {
     "BakaSU": "bakasu",
     "SukiSU-Ultra": "sukisu-ultra",
     "KowSU": "kowsu",
+    "Wild_KSU": "wildksu",
 }
 # Longest-first so 'KernelSU' doesn't shadow 'KernelSU-Next'.
 LABELS = sorted(RID_BY_LABEL, key=len, reverse=True)

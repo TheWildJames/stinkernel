@@ -2,7 +2,7 @@ name: Setup pinned root implementation
 description: Clone exactly one supported root implementation at a verified commit
 inputs:
   flavor:
-    description: "kernelsu, next, bakasu, finasu, sukisu-ultra, or kowsu"
+    description: "kernelsu, next, wildksu, bakasu, finasu, sukisu-ultra, or kowsu"
     required: true
   commit:
     description: 'Full immutable commit SHA'
@@ -29,6 +29,14 @@ runs:
             repo="https://github.com/KernelSU-Next/KernelSU-Next.git"
             directory="KernelSU-Next"
             manager="KernelSU Next Manager"
+            ;;
+          wildksu)
+            # Root/SUSFS implementation comes from pershoot's KernelSU-Next
+            # dev-susfs fork. The manager trust pair is replaced with
+            # TheWildJames/Wild_KSU's after integration.
+            repo="https://github.com/pershoot/KernelSU-Next.git"
+            directory="KernelSU-Next"
+            manager="Wild_KSU Manager"
             ;;
           bakasu)
             repo="https://github.com/Baka-SU/BakaSU.git"
@@ -139,7 +147,7 @@ runs:
           exit 1
         fi
         case "$flavor" in
-          next)     upstream_branch="dev" ;;
+          next|wildksu) upstream_branch="dev" ;;
           kowsu)    upstream_branch="master" ;;
           finasu)   upstream_branch="master" ;;
           *)        upstream_branch="main" ;;
@@ -190,6 +198,30 @@ runs:
         python3 "${{ github.workspace }}/.github/scripts/append_fragment.py" \
           "${{ github.workspace }}/.github/actions/root-setup/enable-root-configuration.fragment" \
           --dest wild_defconfig.fragment --label enable-root-configuration
+    - name: Apply Wild_KSU manager signature to pershoot KernelSU-Next
+      if: inputs.flavor == 'wildksu'
+      shell: bash
+      working-directory: ${{ github.workspace }}/kernel
+      run: |
+        set -euo pipefail
+        TMP="$(mktemp -d)"
+        trap 'rm -rf "$TMP"' EXIT
+        n=0
+        until git -c http.version=HTTP/1.1 clone --depth 1 --branch wild \
+          https://github.com/TheWildJames/Wild_KSU.git "$TMP/Wild_KSU"; do
+          n=$((n+1))
+          if [ "$n" -ge 5 ]; then
+            echo "ERROR: could not clone TheWildJames/Wild_KSU" >&2
+            exit 1
+          fi
+          rm -rf "$TMP/Wild_KSU"
+          sleep 5
+        done
+        echo "Wild_KSU Kbuild commit: $(git -C "$TMP/Wild_KSU" rev-parse HEAD)"
+        python3 "${{ github.workspace }}/.github/scripts/apply_wildksu_manager.py" \
+          "$TMP/Wild_KSU/kernel/Kbuild" "KernelSU-Next/kernel/Kbuild"
+        grep -nE '^KSU_NEXT_MANAGER_(SIZE|HASH|LIST)' "KernelSU-Next/kernel/Kbuild"
+
     - name: Soften KernelSU-Next Kbuild config guard for mrproper
       if: inputs.flavor == 'next'
       shell: bash

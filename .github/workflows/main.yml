@@ -90,16 +90,17 @@ jobs:
           emit kernelsu_commit "$(resolve_sha https://github.com/KernelSU-Next/KernelSU-Next.git refs/heads/dev)"
 
           # Selected root implementation(s). Maps the human-facing choice
-          # (KernelSU-Next / KernelSU / BakaSU / SukiSU-Ultra / KowSU /
-          # No Root / All) to internal root-setup flavors (next / kernelsu /
-          # bakasu / sukisu-ultra / kowsu / none). 'All' emits a matrix of
-          # the three core root flavors plus each resolved commit;
-          # SukiSU-Ultra, KowSU, and No Root are opt-in only and never part
-          # of 'All'. Every flavor resolves its branch tip at run time.
+          # (KernelSU-Next / KernelSU / Wild_KSU / BakaSU / SukiSU-Ultra /
+          # FinaSU / KowSU / No Root) to internal root-setup flavors (next /
+          # kernelsu / wildksu / bakasu / sukisu-ultra / finasu / kowsu / none).
+          # Every flavor resolves its branch tip at run time. Wild_KSU uses
+          # pershoot KernelSU-Next for the kernel/SUSFS side and overlays
+          # manager trust values from TheWildJames/Wild_KSU.
           KERNELSU_COMMIT="$(resolve_sha https://github.com/tiann/KernelSU.git refs/heads/main)"
           BAKASU_COMMIT="$(resolve_sha https://github.com/Baka-SU/BakaSU.git refs/heads/main)"
           SUKISU_ULTRA_COMMIT="$(resolve_sha https://github.com/SukiSU-Ultra/SukiSU-Ultra.git refs/heads/builtin)"
           FINASU_COMMIT="$(resolve_sha https://github.com/LyraVoid/FinaSU.git refs/heads/master)"
+          WILDKSU_COMMIT="$(resolve_sha https://github.com/pershoot/KernelSU-Next.git refs/heads/dev-susfs)"
           emit ksu_commit "$KERNELSU_COMMIT"
           emit bakasu_commit "$BAKASU_COMMIT"
           emit sukisu_ultra_commit "$SUKISU_ULTRA_COMMIT"
@@ -156,7 +157,7 @@ jobs:
           }
 
           # Every build targets all supported root flavors, each at its resolved latest commit.
-          ROOT_MATRIX="[$(mk_entry next KernelSU-Next "$NEXT_COMMIT"),$(mk_entry kernelsu KernelSU "$KERNELSU_COMMIT"),$(mk_entry bakasu BakaSU "$BAKASU_COMMIT"),$(mk_entry sukisu-ultra SukiSU-Ultra "$SUKISU_ULTRA_COMMIT"),$(mk_entry finasu FinaSU "$FINASU_COMMIT")]"
+          ROOT_MATRIX="[$(mk_entry next KernelSU-Next "$NEXT_COMMIT"),$(mk_entry kernelsu KernelSU "$KERNELSU_COMMIT"),$(mk_entry bakasu BakaSU "$BAKASU_COMMIT"),$(mk_entry sukisu-ultra SukiSU-Ultra "$SUKISU_ULTRA_COMMIT"),$(mk_entry finasu FinaSU "$FINASU_COMMIT"),$(mk_entry wildksu Wild_KSU "$WILDKSU_COMMIT")]"
           echo "root_matrix=$ROOT_MATRIX" >> "$GITHUB_OUTPUT"
 
           # SUSFS per supported Android/kernel branch (gitlab simonpunk/susfs4ksu),
@@ -188,7 +189,7 @@ jobs:
         uses: ./.github/actions/resolve-managers
         with:
           root_flavor: All
-          all_flavors: next,kernelsu,bakasu,sukisu-ultra,finasu
+          all_flavors: next,kernelsu,bakasu,sukisu-ultra,finasu,wildksu
           allow_fallback: 'true'
           root_matrix: ${{ steps.resolve.outputs.root_matrix }}
           next_commit: ${{ steps.resolve.outputs.next_base_commit }}

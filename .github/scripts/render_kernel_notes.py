@@ -32,6 +32,7 @@ sukisu_ultra_commit=env("SUKISU_ULTRA_COMMIT","")
 finasu_commit=env("FINASU_COMMIT","")
 kowsu_commit=env("KOWSU_COMMIT","")
 kernelsu_commit=env("KERNELSU_COMMIT","")
+wildksu_commit=env("WILDKSU_COMMIT","")
 nm=env("NOMOUNT_COMMIT","")
 kp=env("KERNEL_PATCHES_COMMIT","")
 ak=env("ANYKERNEL3_COMMIT","")
@@ -44,16 +45,16 @@ if env("USE_SUSFS","true")=="true":
     _next_url="https://github.com/pershoot/KernelSU-Next/commit/"
 else:
     _next_url="https://github.com/KernelSU-Next/KernelSU-Next/commit/"
-_root_urls={"next":_next_url,"kernelsu":"https://github.com/tiann/KernelSU/commit/","bakasu":"https://github.com/Baka-SU/BakaSU/commit/","sukisu-ultra":"https://github.com/SukiSU-Ultra/SukiSU-Ultra/commit/","finasu":"https://github.com/LyraVoid/FinaSU/commit/","kowsu":"https://github.com/KOWX712/KernelSU/commit/"}
+_root_urls={"next":_next_url,"kernelsu":"https://github.com/tiann/KernelSU/commit/","bakasu":"https://github.com/Baka-SU/BakaSU/commit/","sukisu-ultra":"https://github.com/SukiSU-Ultra/SukiSU-Ultra/commit/","finasu":"https://github.com/LyraVoid/FinaSU/commit/","kowsu":"https://github.com/KOWX712/KernelSU/commit/","wildksu":"https://github.com/pershoot/KernelSU-Next/commit/"}
 # Original manager projects, used to link names in the notes.
-_repo_urls={"next":"https://github.com/KernelSU-Next/KernelSU-Next","kernelsu":"https://github.com/tiann/KernelSU","bakasu":"https://github.com/Baka-SU/BakaSU","sukisu-ultra":"https://github.com/SukiSU-Ultra/SukiSU-Ultra","finasu":"https://github.com/LyraVoid/FinaSU","kowsu":"https://github.com/KOWX712/KernelSU"}
+_repo_urls={"next":"https://github.com/KernelSU-Next/KernelSU-Next","kernelsu":"https://github.com/tiann/KernelSU","bakasu":"https://github.com/Baka-SU/BakaSU","sukisu-ultra":"https://github.com/SukiSU-Ultra/SukiSU-Ultra","finasu":"https://github.com/LyraVoid/FinaSU","kowsu":"https://github.com/KOWX712/KernelSU","wildksu":"https://github.com/TheWildJames/Wild_KSU"}
 def _flink(key,label):
     return f"[{label}]({_repo_urls[key]})" if key in _repo_urls else label
-_root_commits={"next":_rmatrix.get("next","") or kernelsu_commit,"kernelsu":_rmatrix.get("kernelsu","") or ksu_commit,"bakasu":_rmatrix.get("bakasu","") or bakasu_commit,"sukisu-ultra":_rmatrix.get("sukisu-ultra","") or sukisu_ultra_commit,"finasu":_rmatrix.get("finasu","") or finasu_commit,"kowsu":_rmatrix.get("kowsu","") or kowsu_commit}
+_root_commits={"next":_rmatrix.get("next","") or kernelsu_commit,"kernelsu":_rmatrix.get("kernelsu","") or ksu_commit,"bakasu":_rmatrix.get("bakasu","") or bakasu_commit,"sukisu-ultra":_rmatrix.get("sukisu-ultra","") or sukisu_ultra_commit,"finasu":_rmatrix.get("finasu","") or finasu_commit,"kowsu":_rmatrix.get("kowsu","") or kowsu_commit,"wildksu":_rmatrix.get("wildksu","") or wildksu_commit}
 _flavors0=[m.get("flavor","") for m in parse_managers(env("MANAGER_LIST","")) if m.get("flavor","")]
 if not _flavors0:
-    _flavors0={"KernelSU-Next":["next"],"KernelSU":["kernelsu"],"BakaSU":["bakasu"],"SukiSU-Ultra":["sukisu-ultra"],"FinaSU":["finasu"],"KowSU":["kowsu"],"No Root":[],"All":["next","kernelsu","bakasu"]}.get(root,["next","kernelsu","bakasu"])
-_labels0={"next":"KernelSU-Next","kernelsu":"KernelSU","bakasu":"BakaSU","sukisu-ultra":"SukiSU-Ultra","finasu":"FinaSU","kowsu":"KowSU"}
+    _flavors0={"KernelSU-Next":["next"],"KernelSU":["kernelsu"],"BakaSU":["bakasu"],"SukiSU-Ultra":["sukisu-ultra"],"FinaSU":["finasu"],"KowSU":["kowsu"],"Wild_KSU":["wildksu"],"No Root":[],"All":["next","kernelsu","bakasu","sukisu-ultra","finasu","wildksu"]}.get(root,["next","kernelsu","bakasu"])
+_labels0={"next":"KernelSU-Next","kernelsu":"KernelSU","bakasu":"BakaSU","sukisu-ultra":"SukiSU-Ultra","finasu":"FinaSU","kowsu":"KowSU","wildksu":"Wild_KSU"}
 # Manager version numbers. tiann/KernelSU and its descendants (KernelSU-Next,
 # BakaSU) do not store a version string: the manager computes
 #   version = 30000 + <commits in the repo>
@@ -160,8 +161,8 @@ sus_map_bakasu={"android14-6.1":env("SUSFS_ANDROID14_6_1_BAKASU","")}
 sus_map_sukisu_ultra={"android14-6.1":env("SUSFS_ANDROID14_6_1_SUKISU_ULTRA","")}
 _flavors=[m.get("flavor","") for m in parse_managers(env("MANAGER_LIST","")) if m.get("flavor","")]
 if not _flavors:
-    _flavors={"KernelSU-Next":["next"],"KernelSU":["kernelsu"],"BakaSU":["bakasu"],"SukiSU-Ultra":["sukisu-ultra"],"KowSU":["kowsu"],"No Root":[],"All":["next","kernelsu","bakasu"]}.get(root,["next","kernelsu","bakasu"])
-_labels={"next":"KernelSU-Next","kernelsu":"KernelSU","bakasu":"BakaSU","sukisu-ultra":"SukiSU-Ultra","kowsu":"KowSU"}
+    _flavors={"KernelSU-Next":["next"],"KernelSU":["kernelsu"],"BakaSU":["bakasu"],"SukiSU-Ultra":["sukisu-ultra"],"FinaSU":["finasu"],"KowSU":["kowsu"],"Wild_KSU":["wildksu"],"No Root":[],"All":["next","kernelsu","bakasu","sukisu-ultra","finasu","wildksu"]}.get(root,["next","kernelsu","bakasu"])
+_labels={"next":"KernelSU-Next","kernelsu":"KernelSU","bakasu":"BakaSU","sukisu-ultra":"SukiSU-Ultra","kowsu":"KowSU","wildksu":"Wild_KSU"}
 _susfs_url="https://gitlab.com/simonpunk/susfs4ksu"
 # KernelSU-Next always builds against the latest branch tip (unlike the
 # pinned flavors), so resolve that in the notes too rather than showing the
@@ -220,7 +221,7 @@ for v in variants:
         # KowSU never ships SUSFS: render n/a rather than shared pins.
         _sm={} if _fl=="kowsu" else (sus_map_sukisu_ultra if _fl=="sukisu-ultra" else (sus_map_bakasu if _fl=="bakasu" else sus_map))
         sha=_sm.get(v,"")
-        if _fl=="next":
+        if _fl in ("next", "wildksu"):
             sha=latest_susfs_branch(v) or sha
         if sha:
             _ver=susfs_version_of(sha)
