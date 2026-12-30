@@ -222,6 +222,37 @@ runs:
           "$TMP/Wild_KSU/kernel/Kbuild" "KernelSU-Next/kernel/Kbuild"
         grep -nE '^KSU_NEXT_MANAGER_(SIZE|HASH|LIST)' "KernelSU-Next/kernel/Kbuild"
 
+    - name: Fix FinaSU FUSE dirent SUS path call
+      # FinaSU path_hide.c calls susfs_is_fuse_dirent_sus_path(), which no
+      # simonpunk SUSFS patch defines (6.1 link fails: undefined symbol).
+      # The call only runs when ilookup(sb, ino) already returned NULL, so
+      # there is no inode to test and treating the dirent as not-hidden is
+      # the safe fallback. No-op if upstream removes or defines it.
+      if: inputs.flavor == 'finasu'
+      shell: bash
+      working-directory: ${{ github.workspace }}/kernel/FinaSU
+      run: |
+        set -euo pipefail
+        FILE=kernel/feature/path_hide.c
+        if grep -q 'return susfs_is_fuse_dirent_sus_path(sb, ino);' "$FILE"; then
+          python3 - "$FILE" <<'PY'
+        import sys
+
+        path = sys.argv[1]
+        src = open(path, encoding="utf-8").read()
+        old = "    if (!inode)\n        return susfs_is_fuse_dirent_sus_path(sb, ino);\n"
+        new = "    if (!inode)\n        return false; /* SUSFS has no un-cached FUSE dirent lookup */\n"
+        if src.count(old) != 1:
+            sys.exit(f"ERROR: FinaSU path_hide FUSE dirent anchor matched {src.count(old)} time(s)")
+        src = src.replace(old, new, 1)
+        src = src.replace("extern bool susfs_is_fuse_dirent_sus_path(struct super_block *sb, u64 ino);\n", "", 1)
+        open(path, "w", encoding="utf-8").write(src)
+        print("FinaSU path_hide.c: dropped undefined susfs_is_fuse_dirent_sus_path() call")
+        PY
+        else
+          echo "FinaSU path_hide.c: no susfs_is_fuse_dirent_sus_path() call found; leaving as-is"
+        fi
+
     - name: Soften KernelSU-Next Kbuild config guard for mrproper
       if: inputs.flavor == 'next'
       shell: bash
