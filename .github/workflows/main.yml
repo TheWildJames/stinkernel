@@ -21,7 +21,7 @@ jobs:
     if: github.event_name == 'workflow_dispatch'
     runs-on: ubuntu-latest
     outputs:
-      nomount_commit: ${{ steps.resolve.outputs.nomount_commit }}
+      # nomount_commit: ${{ steps.resolve.outputs.nomount_commit }}
       usba_commit: ${{ steps.resolve.outputs.usba_commit }}
       kernelsu_commit: ${{ steps.resolve.outputs.kernelsu_commit }}
       next_base_commit: ${{ steps.resolve.outputs.next_base_commit }}
@@ -76,8 +76,8 @@ jobs:
             echo "$1=$2" >> "$GITHUB_OUTPUT"
           }
 
-          # NoMount always tracks the dev tip.
-          emit nomount_commit "$(resolve_sha https://github.com/maxsteeel/nomount.git refs/heads/dev)"
+          # # NoMount always tracks the dev tip.
+          # emit nomount_commit "$(resolve_sha https://github.com/maxsteeel/nomount.git refs/heads/dev)"
 
           # USB-Arsenal has no pin: the build clones its default branch, so the
           # tip resolved here is what the notes report. Only used for the notes,
@@ -201,7 +201,9 @@ jobs:
         run: |
           set -euo pipefail
           # Fixed feature set: all features on except Performance.
-          echo "feature_set=SUSFS+NoMount+BBG+NET+DS+USBA+NTSync+Ptrace+Unicode+Misc+BPF" >> "$GITHUB_OUTPUT"
+          # NoMount commented out
+          # echo "feature_set=SUSFS+NoMount+BBG+NET+DS+USBA+NTSync+Ptrace+Unicode+Misc+BPF" >> "$GITHUB_OUTPUT"
+          echo "feature_set=SUSFS+BBG+NET+DS+USBA+NTSync+Ptrace+Unicode+Misc+BPF" >> "$GITHUB_OUTPUT"
 
   list-manager-apks:
     needs: resolve-sources
@@ -250,56 +252,56 @@ jobs:
           path: manager_apks/${{ matrix.item.apk }}
           if-no-files-found: error
 
-  build-nomount-module:
-    needs: resolve-sources
-    runs-on: ubuntu-latest
-    steps:
-      - uses: actions/checkout@v7
+  # build-nomount-module:
+    # needs: resolve-sources
+    # runs-on: ubuntu-latest
+    # steps:
+      # - uses: actions/checkout@v7
 
-      - name: Clone NoMount source at resolved commit
-        id: clone
-        shell: bash
-        run: |
-          set -euo pipefail
-          COMMIT="${{ needs.resolve-sources.outputs.nomount_commit }}"
-          if ! [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
-            echo "NoMount commit must be a full 40-character SHA." >&2
-            exit 2
-          fi
-          echo "NoMount commit: ${COMMIT}"
-          echo "commit=${COMMIT}" >> "$GITHUB_OUTPUT"
+      # - name: Clone NoMount source at resolved commit
+        # id: clone
+        # shell: bash
+        # run: |
+          # set -euo pipefail
+          # COMMIT="${{ needs.resolve-sources.outputs.nomount_commit }}"
+          # if ! [[ "$COMMIT" =~ ^[0-9a-f]{40}$ ]]; then
+            # echo "NoMount commit must be a full 40-character SHA." >&2
+            # exit 2
+          # fi
+          # echo "NoMount commit: ${COMMIT}"
+          # echo "commit=${COMMIT}" >> "$GITHUB_OUTPUT"
 
-      - name: Build NoMount metamodule (nm only, no .ko)
-        id: buildmod
-        uses: ./.github/actions/nomount-metamodule
-        with:
-          commit: ${{ steps.clone.outputs.commit }}
+      # - name: Build NoMount metamodule (nm only, no .ko)
+        # id: buildmod
+        # uses: ./.github/actions/nomount-metamodule
+        # with:
+          # commit: ${{ steps.clone.outputs.commit }}
 
-      - name: Name the NoMount metamodule artifact
-        id: nmname
-        shell: bash
-        run: |
-          set -euo pipefail
-          dir="${{ steps.buildmod.outputs.module_dir }}"
-          ver="$(awk -F= '/^version=/{print $2; exit}' "$dir/module.prop" 2>/dev/null || true)"
-          ver="${ver:-unknown}"
-          ver="${ver// /_}"; ver="${ver//\//_}"
-          sha="${{ steps.clone.outputs.commit }}"
-          echo "name=NoMount-Metamodule-${ver}-${sha:0:7}" >> "$GITHUB_OUTPUT"
-          echo "NoMount artifact: NoMount-Metamodule-${ver}-${sha:0:7}"
+      # - name: Name the NoMount metamodule artifact
+        # id: nmname
+        # shell: bash
+        # run: |
+          # set -euo pipefail
+          # dir="${{ steps.buildmod.outputs.module_dir }}"
+          # ver="$(awk -F= '/^version=/{print $2; exit}' "$dir/module.prop" 2>/dev/null || true)"
+          # ver="${ver:-unknown}"
+          # ver="${ver// /_}"; ver="${ver//\//_}"
+          # sha="${{ steps.clone.outputs.commit }}"
+          # echo "name=NoMount-Metamodule-${ver}-${sha:0:7}" >> "$GITHUB_OUTPUT"
+          # echo "NoMount artifact: NoMount-Metamodule-${ver}-${sha:0:7}"
 
-      - name: Upload NoMount metamodule
-        uses: actions/upload-artifact@v7
-        with:
-          name: ${{ steps.nmname.outputs.name }}
-          path: ${{ steps.buildmod.outputs.module_dir }}
-          if-no-files-found: error
-          compression-level: 0
+      # - name: Upload NoMount metamodule
+        # uses: actions/upload-artifact@v7
+        # with:
+          # name: ${{ steps.nmname.outputs.name }}
+          # path: ${{ steps.buildmod.outputs.module_dir }}
+          # if-no-files-found: error
+          # compression-level: 0
 
   build-android14-6-1:
     needs:
       - resolve-sources
-      - build-nomount-module
+      # - build-nomount-module
       - publish-manager-artifacts
     strategy:
       fail-fast: false
@@ -309,7 +311,7 @@ jobs:
     with:
       variant: ${{ matrix.root.variant }}
       susfs_commit: ${{ matrix.root.root_flavor == 'bakasu' && needs.resolve-sources.outputs.susfs_commit_android14_6_1_bakasu || (matrix.root.root_flavor == 'sukisu-ultra' && needs.resolve-sources.outputs.susfs_commit_android14_6_1_sukisu_ultra || needs.resolve-sources.outputs.susfs_commit_android14_6_1) }}
-      nomount_commit: ${{ needs.resolve-sources.outputs.nomount_commit }}
+      # nomount_commit: ${{ needs.resolve-sources.outputs.nomount_commit }}
       kernel_patches_commit: ${{ needs.resolve-sources.outputs.kernel_patches_commit }}
       root_flavor: ${{ matrix.root.root_flavor }}
       root_commit: ${{ matrix.root.root_commit }}
@@ -339,7 +341,7 @@ jobs:
       TG_TEST_TOPIC: "245705"
       # Component pins for the card's Root/Features block (release-notes
       # parity). Empty on a failed resolve-sources - the digest degrades.
-      NOMOUNT_COMMIT: ${{ needs.resolve-sources.outputs.nomount_commit }}
+      # NOMOUNT_COMMIT: ${{ needs.resolve-sources.outputs.nomount_commit }}
       KERNEL_PATCHES_COMMIT: ${{ needs.resolve-sources.outputs.kernel_patches_commit }}
       DROIDSPACES_COMMIT: ${{ needs.resolve-sources.outputs.droidspaces_commit }}
       SUSFS_ANDROID14_6_1: ${{ needs.resolve-sources.outputs.susfs_commit_android14_6_1 }}
@@ -746,7 +748,7 @@ jobs:
     needs:
       - resolve-sources
       - build-android14-6-1
-      - build-nomount-module
+      # - build-nomount-module
       - publish-manager-artifacts
       - notes-preview
 
@@ -925,12 +927,12 @@ jobs:
             exit 1
           fi
 
-      - name: Download NoMount metamodule
-        uses: actions/download-artifact@v7
-        with:
-          path: release-assets
-          pattern: "*NoMount-Metamodule*"
-          merge-multiple: false
+      # - name: Download NoMount metamodule
+        # uses: actions/download-artifact@v7
+        # with:
+          # path: release-assets
+          # pattern: "*NoMount-Metamodule*"
+          # merge-multiple: false
 
       - name: Zip AnyKernel3 for Release
         run: |
@@ -945,28 +947,28 @@ jobs:
             cd - >/dev/null
           done
 
-      - name: Zip NoMount Metamodule for Release
-        run: |
-          set -e
-          shopt -s nullglob
-          for dir in release-assets/*NoMount-Metamodule*; do
-            [ -d "$dir" ] || continue
-            zip_name="${dir}.zip"
-            rm -f "$zip_name"
-            cd "$dir"
-            zip -r -q -9 "../$(basename "$zip_name")" .
-            cd - >/dev/null
-          done
+      # - name: Zip NoMount Metamodule for Release
+        # run: |
+          # set -e
+          # shopt -s nullglob
+          # for dir in release-assets/*NoMount-Metamodule*; do
+            # [ -d "$dir" ] || continue
+            # zip_name="${dir}.zip"
+            # rm -f "$zip_name"
+            # cd "$dir"
+            # zip -r -q -9 "../$(basename "$zip_name")" .
+            # cd - >/dev/null
+          # done
 
-      - name: Verify NoMount metamodule zip
-        run: |
-          set -euo pipefail
-          if ! ls release-assets/NoMount-Metamodule*.zip >/dev/null 2>&1; then
-            echo "ERROR: no release-assets/NoMount-Metamodule*.zip is present" >&2
-            ls release-assets/ >&2
-            exit 1
-          fi
-          echo "NoMount metamodule zip OK"
+      # - name: Verify NoMount metamodule zip
+        # run: |
+          # set -euo pipefail
+          # if ! ls release-assets/NoMount-Metamodule*.zip >/dev/null 2>&1; then
+            # echo "ERROR: no release-assets/NoMount-Metamodule*.zip is present" >&2
+            # ls release-assets/ >&2
+            # exit 1
+          # fi
+          # echo "NoMount metamodule zip OK"
 
       - name: Create Release
         env:
@@ -1039,7 +1041,8 @@ jobs:
           MANAGER_LIST: ${{ needs.resolve-sources.outputs.manager_list }}
           ROOT_MATRIX: ${{ needs.resolve-sources.outputs.root_matrix }}
           USE_SUSFS: "true"
-          USE_NOMOUNT: "true"
+          # USE_NOMOUNT: "true"
+          USE_NOMOUNT: "false"
           USE_BBG: "true"
           USE_DS: "true"
           USE_NET: "true"
@@ -1056,7 +1059,7 @@ jobs:
           # without a token that probe is anonymous and gets rate limited, which
           # silently blanked every version in run 43959326934.
           GITHUB_TOKEN: ${{ secrets.GITHUB_TOKEN }}
-          NOMOUNT_COMMIT: ${{ needs.resolve-sources.outputs.nomount_commit }}
+          # NOMOUNT_COMMIT: ${{ needs.resolve-sources.outputs.nomount_commit }}
           KSU_COMMIT: ${{ needs.resolve-sources.outputs.ksu_commit }}
           BAKASU_COMMIT: ${{ needs.resolve-sources.outputs.bakasu_commit }}
           SUKISU_ULTRA_COMMIT: ${{ needs.resolve-sources.outputs.sukisu_ultra_commit }}

@@ -297,12 +297,12 @@ jobs:
           kernel_version: "6.1"
           sublevel: ${{ steps.extract.outputs.sublevel }}
 
-      - name: Integrate NoMount
-        if: contains(inputs.feature_set, 'NoMount') || inputs.feature_set == 'All'
-        uses: ./.github/actions/nomount
-        with:
-          commit: ${{ inputs.nomount_commit }}
-          kernel_version: "6.1"
+      # - name: Integrate NoMount
+        # if: contains(inputs.feature_set, 'NoMount') || inputs.feature_set == 'All'
+        # uses: ./.github/actions/nomount
+        # with:
+          # commit: ${{ inputs.nomount_commit }}
+          # kernel_version: "6.1"
 
       - name: Apply Kernel Branding
         uses: ./.github/actions/apply-kernel-branding
